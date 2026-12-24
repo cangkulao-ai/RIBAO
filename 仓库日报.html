@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>仓库日报</title>
+<meta name="claude:search" content="手机填写的仓库日报工具。勾选板块，填写配件代发、一件代发、翻新、到柜和其他事项，生成文字后一键复制发微信。Warehouse daily report form.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 单列手机表单：板块卡片 → 预览 → 底部固定复制键 */
+:root{--bg:#eef1f4;--card:#fff;--fg:#18212b;--mute:#66727f;--line:#d5dbe2;--accent:#1565c0;--on:#fff;--warn:#a85b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--card:#1b222b;--fg:#e8edf2;--mute:#96a2ae;--line:#323c48;--accent:#6cb0ff;--on:#08131f;--warn:#ffb454;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161c;--card:#1b222b;--fg:#e8edf2;--mute:#96a2ae;--line:#323c48;--accent:#6cb0ff;--on:#08131f;--warn:#ffb454;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:480px;margin:0 auto;padding-block:16px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0}
+.tools{display:flex;gap:8px;flex:none}
+header{gap:8px;flex-wrap:wrap}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.head{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:600;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--accent);flex:none}
+.body{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:14px}
+section.off .body{display:none}
+section.off .head{color:var(--mute);font-weight:400}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);min-width:0}
+.wide{grid-column:1/-1}
+input[type=text],textarea,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+input.num{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+textarea{resize:vertical}
+.hint{grid-column:1/-1;margin:0;font-size:13px;color:var(--warn)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:13px;color:var(--mute);font-weight:400;margin:6px 0 -6px}
+#out{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text;margin:0;font:inherit}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+#copy{display:block;width:100%;max-width:448px;margin:0 auto;background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;font-size:18px;padding:13px}
+#msg{font-size:13px;text-align:center;margin:0 0 6px;color:var(--warn)}
+#msg:empty{display:none}
+</style>
+<main>
+<header><h1 data-t="h1">仓库日报</h1><div class="tools"><button type="button" id="lang">English</button><button type="button" id="clear" data-t="clear">清空重填</button></div></header>
+
+<section data-k="pj">
+ <label class="head"><input type="checkbox" id="on_pj" checked><span data-t="pj">配件代发</span></label>
+ <div class="body">
+  <label class="f"><span data-t="due">应发货</span><input type="text" class="num" inputmode="numeric" id="pj_due"></label>
+  <label class="f"><span data-t="act">实际发货</span><input type="text" class="num" inputmode="numeric" id="pj_act"></label>
+  <label class="f wide"><span data-t="pjw">未发货原因（没有可不填）</span><input type="text" id="pj_why" placeholder="无" data-none></label>
+  <p class="hint" id="pj_hint" hidden></p>
+ </div>
+</section>
+
+<section data-k="yj">
+ <label class="head"><input type="checkbox" id="on_yj" checked><span data-t="yj">一件代发</span></label>
+ <div class="body">
+  <label class="f"><span data-t="due">应发货</span><input type="text" class="num" inputmode="numeric" id="yj_due"></label>
+  <label class="f"><span data-t="act">实际发货</span><input type="text" class="num" inputmode="numeric" id="yj_act"></label>
+  <label class="f wide"><span data-t="yjw">未发出原因（没有可不填）</span><input type="text" id="yj_why" placeholder="无" data-none></label>
+  <p class="hint" id="yj_hint" hidden></p>
+ </div>
+</section>
+
+<section data-k="fx">
+ <label class="head"><input type="checkbox" id="on_fx" checked><span data-t="fx">今日翻新</span></label>
+ <div class="body">
+  <label class="f"><span data-t="ppl">翻新人数</span><input type="text" class="num" inputmode="numeric" id="fx_ppl"></label>
+  <label class="f"><span data-t="qty">翻新数量</span><input type="text" class="num" inputmode="numeric" id="fx_qty"></label>
+  <label class="f wide"><span data-t="fxw">未完成翻新目标数量原因（没有可不填）</span><input type="text" id="fx_why" placeholder="无" data-none></label>
+ </div>
+</section>
+
+<section data-k="dg">
+ <label class="head"><input type="checkbox" id="on_dg" checked><span data-t="dg">今天到柜情况</span></label>
+ <div class="body">
+  <label class="f"><span data-t="dgn">到柜（个）</span><input type="text" class="num" inputmode="numeric" id="dg_num"></label>
+  <label class="f"><span data-t="dgs">上架情况</span><select id="dg_st"><option value="暂未上架">暂未上架</option><option value="部分上架">部分上架</option><option value="已全部上架">已全部上架</option></select></label>
+  <label class="f wide"><span data-t="note">补充说明（可不填）</span><input type="text" id="dg_note"></label>
+ </div>
+</section>
+
+<section data-k="qt">
+ <label class="head"><input type="checkbox" id="on_qt" checked><span data-t="qt">其他事项</span></label>
+ <div class="body"><label class="f wide"><span data-t="qth">如有就写，不写则不会出现在消息里</span><textarea id="qt_txt" rows="3"></textarea></label></div>
+</section>
+
+<section><label class="head"><input type="checkbox" id="on_date"><span data-t="date">消息开头加日期</span></label></section>
+
+<h2 data-t="prev">要发送的内容预览</h2>
+<pre id="out"></pre>
+</main>
+<div class="bar"><p id="msg" role="status"></p><button type="button" id="copy" data-t="copy">复制，去微信粘贴</button></div>
+<script>
+const $=id=>document.getElementById(id), KEY='ck-daily-report';
+const fields=[...document.querySelectorAll('main input,main select,main textarea')];
+const today=()=>new Date().toLocaleDateString('zh-CN');
+let day=today();
+const v=id=>$(id).value.trim();
+const T={
+ zh:{title:'仓库日报',h1:'仓库日报',clear:'清空重填',confirm:'再点一次确认',pj:'配件代发',yj:'一件代发',fx:'今日翻新',dg:'今天到柜情况',qt:'其他事项',date:'消息开头加日期',due:'应发货',act:'实际发货',pjw:'未发货原因（没有可不填）',yjw:'未发出原因（没有可不填）',ppl:'翻新人数',qty:'翻新数量',fxw:'未完成翻新目标数量原因（没有可不填）',dgn:'到柜（个）',dgs:'上架情况',note:'补充说明（可不填）',qth:'如有就写，不写则不会出现在消息里',prev:'要发送的内容预览',copy:'复制，去微信粘贴',none:'无',st:['暂未上架','部分上架','已全部上架'],empty:'（还没有勾选任何板块）',pick:'请先勾选板块',ok:'已复制，打开微信长按粘贴',miss:'已复制，但还有没填的：',sep:'、',fail:'自动复制失败，已选中预览文字，请长按复制',short:n=>`少发 ${n}，请填写原因`},
+ en:{title:'Warehouse Daily Report',h1:'Daily Report',clear:'Clear',confirm:'Tap to confirm',pj:'Parts dropshipping',yj:'Single-item dropshipping',fx:'Refurbishing',dg:'Containers today',qt:'Other notes',date:'Add date at the top',due:'To ship',act:'Shipped',pjw:'Reason not shipped (optional)',yjw:'Reason not shipped (optional)',ppl:'Workers',qty:'Units done',fxw:'Reason target not met (optional)',dgn:'Containers arrived',dgs:'Shelving status',note:'Remarks (optional)',qth:'Left out of the message if empty',prev:'Message preview',copy:'Copy for WeChat',none:'None',st:['Not yet shelved','Partially shelved','Fully shelved'],empty:'(No sections selected)',pick:'Select at least one section',ok:'Copied. Long-press in WeChat to paste',miss:'Copied, but still blank: ',sep:', ',fail:'Copy failed. The preview is selected, long-press to copy',short:n=>`Short by ${n}. Please add a reason`}
+};
+let lang='zh';
+try{if(localStorage.getItem(KEY+'-lang')==='en') lang='en'}catch(e){}
+function build(){
+  const L=T[lang], en=lang==='en', lines=[], missing=[];
+  const need=(id,name)=>{const x=v(id); if(!x) missing.push(name); return x;};
+  if($('on_date').checked) lines.push(en?`Daily Report ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})}`:today()+' 日报');
+  for(const k of ['pj','yj']){
+    const d=v(k+'_due'), a=v(k+'_act'), short=d!==''&&a!==''&&Number(a)<Number(d)&&!v(k+'_why');
+    const h=$(k+'_hint'); h.hidden=!short; h.textContent=short?L.short(Number(d)-Number(a)):'';
+    if(!$('on_'+k).checked) continue;
+    const why=en?'Reason not shipped':(k==='pj'?'未发货原因':'未发出原因');
+    if(short) missing.push(`${L[k]} ${why}`);
+    const D=need(k+'_due',`${L[k]} ${L.due}`), A=need(k+'_act',`${L[k]} ${L.act}`), R=v(k+'_why')||(short?'':L.none);
+    lines.push(en?`${L[k]} - To ship: ${D}, Shipped: ${A}, ${why}: ${R}`:`${L[k]}应发货：${D}，实际发货：${A}，${why}：${R}`);
+  }
+  if($('on_fx').checked){
+    const P=need('fx_ppl',L.ppl), Q=need('fx_qty',L.qty), R=v('fx_why')||L.none;
+    lines.push(en?`Refurbishing today - Workers: ${P}, Units done: ${Q}, Reason target not met: ${R}`:`今日翻新人数：${P}${P?'人':''}，今日翻新数量：${Q}，未完成翻新目标数量原因：${R}`);
+  }
+  if($('on_dg').checked){
+    const n=need('dg_num',L.dgn), note=v('dg_note'), st=L.st[$('dg_st').selectedIndex], zero=n!==''&&Number(n)===0;
+    const main=en?(zero?'No containers arrived':`${n} container${Number(n)===1?'':'s'} arrived, ${st.toLowerCase()}`):(zero?'无到柜':`到柜${n}个，${st}`);
+    lines.push((en?'Containers today: ':'今天到柜情况：')+main+(note?(en?'; ':'，')+note:''));
+  }
+  if($('on_qt').checked&&v('qt_txt')) lines.push((en?'Other notes: ':'其他事项：')+v('qt_txt'));
+  return {text:lines.join('\n'),missing};
+}
+function translate(){
+  const L=T[lang];
+  document.documentElement.lang=lang==='en'?'en':'zh-CN';
+  document.title=L.title;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
+  document.querySelectorAll('[data-none]').forEach(e=>e.placeholder=L.none);
+  [...$('dg_st').options].forEach((o,i)=>o.textContent=L.st[i]);
+  $('lang').textContent=lang==='en'?'中文':'English';
+  $('msg').textContent='';
+}
+function save(){
+  const data={day};
+  fields.forEach(f=>data[f.id]=f.type==='checkbox'?f.checked:f.value);
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+}
+function render(){
+  document.querySelectorAll('section[data-k]').forEach(s=>s.classList.toggle('off',!$('on_'+s.dataset.k).checked));
+  $('out').textContent=build().text||T[lang].empty;
+}
+function reset(){
+  fields.forEach(f=>{if(f.type!=='checkbox') f.value=f.tagName==='SELECT'?f.options[0].value:''});
+}
+try{
+  const d=JSON.parse(localStorage.getItem(KEY));
+  if(d) fields.forEach(f=>{
+    if(!(f.id in d)) return;
+    if(f.type==='checkbox') f.checked=d[f.id];
+    else if(d.day===day) f.value=d[f.id];
+  });
+}catch(e){}
+document.addEventListener('input',()=>{$('msg').textContent='';render();save()});
+document.addEventListener('change',()=>{render();save()});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&today()!==day){day=today();reset();render();save()}
+});
+let armed;
+$('clear').onclick=()=>{
+  const b=$('clear');
+  if(!armed){b.textContent=T[lang].confirm;armed=setTimeout(()=>{armed=0;b.textContent=T[lang].clear},3000);return}
+  clearTimeout(armed);armed=0;b.textContent=T[lang].clear;reset();$('msg').textContent='';render();save();
+};
+function fallback(text){
+  const t=document.createElement('textarea');
+  t.value=text;t.readOnly=true;t.style.cssText='position:fixed;opacity:0;top:0';
+  document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  t.remove();return ok;
+}
+$('copy').onclick=async()=>{
+  const {text,missing}=build();
+  if(!text){$('msg').textContent=T[lang].pick;return}
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){ok=fallback(text)}
+  if(ok) $('msg').textContent=missing.length?T[lang].miss+missing.join(T[lang].sep):T[lang].ok;
+  else{
+    const r=document.createRange();r.selectNodeContents($('out'));
+    getSelection().removeAllRanges();getSelection().addRange(r);
+    $('out').scrollIntoView({block:'center'});
+    $('msg').textContent=T[lang].fail;
+  }
+};
+$('lang').onclick=()=>{
+  lang=lang==='en'?'zh':'en';
+  try{localStorage.setItem(KEY+'-lang',lang)}catch(e){}
+  translate();render();
+};
+translate();render();
+</script>
+</body>
+</html>
